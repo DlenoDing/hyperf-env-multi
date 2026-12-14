@@ -130,4 +130,35 @@ class EnvLoaderTest extends TestCase
         $this->assertSame('testing', $config->get('app_name'));
         $this->assertContains('FromAnnotation', (array) $config->get('exceptions.handler.http'));
     }
+    public function testStartupEnvironmentWinsOverEnvFile(): void
+    {
+        //模拟容器注入：进程启动时就有的变量同时出现在 $_SERVER 和进程环境里
+        $_SERVER['ENV_MULTI_RUNTIME_SET'] = 'from_container';
+        putenv('ENV_MULTI_RUNTIME_SET=from_container');
+
+        try {
+            EnvLoader::load(BASE_PATH, 'runtime');
+
+            //启动环境变量不被 .env.runtime 改写
+            $this->assertSame('from_container', env('ENV_MULTI_RUNTIME_SET'));
+            //启动环境里没有的键照常从文件写入
+            $this->assertSame('from_file', env('ENV_MULTI_RUNTIME_FREE'));
+            //${VAR} 引用解析到实际生效的值
+            $this->assertSame('from_container', env('ENV_MULTI_RUNTIME_REF'));
+        } finally {
+            unset($_SERVER['ENV_MULTI_RUNTIME_SET']);
+            putenv('ENV_MULTI_RUNTIME_SET');
+            putenv('ENV_MULTI_RUNTIME_FREE');
+            putenv('ENV_MULTI_RUNTIME_REF');
+        }
+    }
+
+    public function testDotenvWrittenValuesAreNotTreatedAsStartupEnvironment(): void
+    {
+        //.env 写入的值只进 putenv、不进 $_SERVER，所以 .env.<APP_ENV> 仍然能覆盖 .env
+        EnvLoader::load(BASE_PATH);
+
+        $this->assertArrayNotHasKey('ENV_MULTI_NAME', $_SERVER);
+        $this->assertSame('testing', env('ENV_MULTI_NAME'));
+    }
 }

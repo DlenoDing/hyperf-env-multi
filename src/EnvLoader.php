@@ -49,9 +49,11 @@ class EnvLoader
             return;
         }
 
+        //.env.<APP_ENV> 覆盖 .env 的同名项，但不改写进程启动时就有的环境变量（镜像 ENV、容器注入）
+        $putenv     = Adapter\PutenvAdapter::create()->get();
         $repository = RepositoryBuilder::createWithNoAdapters()
-            ->addReader(Adapter\PutenvAdapter::class)
-            ->addWriter(Adapter\PutenvAdapter::class)
+            ->addReader($putenv)
+            ->addWriter(new StartupEnvProtectedWriter($putenv))
             ->make();
 
         Dotenv::create($repository, [$basePath], $envFile)->load();

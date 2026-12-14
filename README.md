@@ -9,6 +9,7 @@ Hyperf 多环境 `.env` 加载组件。
 - 默认加载 `.env`。
 - 当 `APP_ENV` 有值时，额外加载 `.env.<APP_ENV>`。
 - `.env.<APP_ENV>` 中的同名变量会覆盖 `.env` 中的值。
+- 进程启动时就有的环境变量（镜像 `ENV`、构建参数写入的 `ENV`、容器/编排注入）优先于 `.env` 和 `.env.<APP_ENV>`，两个文件都不会改写它（v3.2.2 起；之前 `.env.<APP_ENV>` 会盖掉同名的容器变量）。
 - `BootApplication` 阶段通过 `MultiEnvListener` 重新合并项目配置文件，让 `config/config.php`、`config/server.php`、`config/autoload/*.php` 读取到环境覆盖后的值。该监听器以最高优先级（`PHP_INT_MAX`）最先执行，之后其他启动监听器对配置的改写（如 `#[ExceptionHandler]` 注解处理器合并进 `exceptions.handler`）会保留。
 - 提供 `Dleno\HyperfEnvMulti\EnvLoader::load()`，供需要在 `BootApplication` 之前读取 `env()` 的包自行调用。
 - 不清理 `Hyperf\Config\ProviderConfig` 缓存，避免对全局配置构建流程产生不可控影响。
@@ -54,6 +55,10 @@ REDIS_HOST=redis
 ```
 
 `.env.<APP_ENV>` 不存在时不会报错，也不会改变 `.env` 的加载结果。
+
+优先级（高 → 低）：进程启动时的环境变量 > `.env.<APP_ENV>` > `.env`。
+
+例如 Jenkins 以 `--build-arg APP_ENV=prod` 写入镜像 `ENV APP_ENV=prod`，容器又注入 `REDIS_AUTH`：`APP_ENV` 取 `prod`、加载 `.env.prod`，`REDIS_AUTH` 取容器注入的值，即使 `.env.prod` 里写了同名项（包括空值）也不会覆盖。`.env.<APP_ENV>` 里的 `${VAR}` 引用读到的是启动变量的值。
 
 ## 显式加载
 
@@ -142,6 +147,6 @@ PHPUnit 指定环境：
 推送 `v*` tag 后，GitHub Actions 会自动创建 GitHub Release。Composer 包版本仍由 Git tag 决定。
 
 ```bash
-git tag v3.2.0
-git push origin v3.2.0
+git tag v3.2.2
+git push origin v3.2.2
 ```
