@@ -10,6 +10,7 @@ Hyperf 多环境 `.env` 加载组件。
 - 当 `APP_ENV` 有值时，额外加载 `.env.<APP_ENV>`。
 - `.env.<APP_ENV>` 中的同名变量会覆盖 `.env` 中的值。
 - 进程启动时就有的环境变量（镜像 `ENV`、构建参数写入的 `ENV`、容器/编排注入）优先于 `.env` 和 `.env.<APP_ENV>`，两个文件都不会改写它（v3.2.2 起；之前 `.env.<APP_ENV>` 会盖掉同名的容器变量）。
+- 容器使用 PHP CLI 时，请保留 `variables_order` 中的 `S`。组件依赖启动时的 `$_SERVER` 识别注入变量。若去掉 `S`，同名文件配置可能覆盖容器值。
 - `BootApplication` 阶段通过 `MultiEnvListener` 重新合并项目配置文件，让 `config/config.php`、`config/server.php`、`config/autoload/*.php` 读取到环境覆盖后的值。该监听器以最高优先级（`PHP_INT_MAX`）最先执行，之后其他启动监听器对配置的改写（如 `#[ExceptionHandler]` 注解处理器合并进 `exceptions.handler`）会保留。
 - 提供 `Dleno\HyperfEnvMulti\EnvLoader::load()`，供需要在 `BootApplication` 之前读取 `env()` 的包自行调用。
 - 不清理 `Hyperf\Config\ProviderConfig` 缓存，避免对全局配置构建流程产生不可控影响。
